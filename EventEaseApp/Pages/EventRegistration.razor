@@ -1,0 +1,112 @@
+@page "/register"
+@using System
+@using System.ComponentModel.DataAnnotations
+@using System.Text.RegularExpressions
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using EventEaseApp.Services
+@inject UserSessionService UserSession
+@inject NavigationManager NavManager
+
+<h2 class="page-title">Register for an Event</h2>
+
+<div class="registration-form card shadow-sm">
+    <div class="card-body">
+        <EditForm Model="registration" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <div class="mb-3">
+                <label class="form-label">Event:</label>
+                <InputSelect class="form-select" @bind-Value="registration.EventName">
+                    <option value="">Select an event...</option>
+                    @foreach (var evt in Events)
+                    {
+                        <option value="@evt.Name">@evt.Name</option>
+                    }
+                </InputSelect>
+                <span class="text-danger">@eventError</span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Name:</label>
+                <InputText class="form-control" @bind-Value="registration.Name" />
+                <span class="text-danger">@nameError</span>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Email:</label>
+                <InputText class="form-control" @bind-Value="registration.Email" />
+                <span class="text-danger">@emailError</span>
+            </div>
+            <button class="btn btn-primary" type="submit">Register</button>
+        </EditForm>
+
+        @if (submitted)
+        {
+            <div class="alert alert-success mt-3">
+                <p>Thank you for registering, @registration.Name!</p>
+                <p>Your session ID: @UserSession.SessionId</p>
+                <p>You are now marked as attending <b>@registration.EventName</b>.</p>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    public List<EventModel> Events { get; } = new()
+    {
+        new EventModel { Name = "Tech Conference" },
+        new EventModel { Name = "Art Expo" },
+        new EventModel { Name = "Music Festival" }
+    };
+
+    public RegistrationModel registration { get; set; } = new();
+    public bool submitted = false;
+    public string nameError = "";
+    public string emailError = "";
+    public string eventError = "";
+
+    protected override void OnInitialized()
+    {
+        var uri = NavManager.ToAbsoluteUri(NavManager.Uri);
+        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        var eventName = query["event"];
+        if (!string.IsNullOrWhiteSpace(eventName) && Events.Any(e => e.Name == eventName))
+        {
+            registration.EventName = eventName;
+        }
+    }
+
+    public class EventModel
+    {
+        public string Name { get; set; } = string.Empty;
+    }
+
+    public class RegistrationModel
+    {
+        [Required(ErrorMessage = "Event selection is required.")]
+        public string EventName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Name is required.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email is required.")]
+        [EmailAddress(ErrorMessage = "Invalid email address.")]
+        public string Email { get; set; } = string.Empty;
+    }
+
+    private void HandleValidSubmit()
+    {
+        eventError = string.IsNullOrWhiteSpace(registration.EventName) ? "Event selection is required." : "";
+        nameError = string.IsNullOrWhiteSpace(registration.Name) ? "Name is required." : "";
+        // Improved email validation: must contain @ and a dot after @
+        var emailPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+        emailError = string.IsNullOrWhiteSpace(registration.Email) ? "Email is required." :
+            (!Regex.IsMatch(registration.Email, emailPattern) ? "Invalid email address." : "");
+        if (string.IsNullOrEmpty(eventError) && string.IsNullOrEmpty(nameError) && string.IsNullOrEmpty(emailError))
+        {
+            submitted = true;
+            UserSession.RegisteredUser = registration.Name;
+            UserSession.MarkAttendance(registration.EventName, registration.Name, registration.Email);
+        }
+    }
+}

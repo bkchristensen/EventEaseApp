@@ -1,0 +1,28 @@
+@using System
+@using Microsoft.AspNetCore.Components
+
+<div class="event-card">
+    @if (string.IsNullOrWhiteSpace(EventName) || string.IsNullOrWhiteSpace(EventLocation) || EventDate == default)
+    {
+        <div class="event-error alert alert-danger">
+            <p>Invalid event data. Please check the event details.</p>
+        </div>
+    }
+    else
+    {
+        <h3 class="event-title">@EventName</h3>
+        <p class="event-date"><strong>Date:</strong> @EventDate.ToShortDateString()</p>
+        <p class="event-location"><strong>Location:</strong> @EventLocation</p>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public required string EventName { get; set; }
+
+    [Parameter]
+    public DateTime EventDate { get; set; }
+
+    [Parameter]
+    public required string EventLocation { get; set; }
+}

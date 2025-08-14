@@ -1,0 +1,58 @@
+@page "/events"
+@using System
+@using System.Threading.Tasks
+// ...existing code...
+@using Microsoft.AspNetCore.Components.Web
+
+<h2 class="page-title">Upcoming Events</h2>
+
+@if (Events == null)
+{
+    <div class="loading">Loading events...</div>
+}
+else if (Events.Count == 0)
+{
+    <div class="empty">No events available.</div>
+}
+else
+{
+    <div class="event-list row">
+        <Virtualize Items="@Events" Context="evt">
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <EventCard EventName="@evt.Name" EventDate="@evt.Date" EventLocation="@evt.Location" />
+                        <a class="btn btn-outline-info mt-2" href="/eventdetails/@evt.Name">View Details</a>
+                        <a class="btn btn-success mt-2" href="/register?event=@evt.Name">Register</a>
+                    </div>
+                </div>
+            </div>
+        </Virtualize>
+    </div>
+}
+
+@code {
+    public class EventModel
+    {
+        public required string Name { get; set; }
+        public DateTime Date { get; set; }
+        public required string Location { get; set; }
+    }
+
+    private Dictionary<string, EventModel> EventLookup = new();
+    public List<EventModel>? Events { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Simulate async data loading
+        await Task.Delay(500);
+        Events = new List<EventModel>
+        {
+            new EventModel { Name = "Tech Conference", Date = new DateTime(2025, 8, 15), Location = "New York" },
+            new EventModel { Name = "Art Expo", Date = new DateTime(2025, 9, 5), Location = "Paris" },
+            new EventModel { Name = "Music Festival", Date = new DateTime(2025, 10, 20), Location = "London" }
+        };
+        // Build lookup for fast access
+        EventLookup = Events.ToDictionary(e => e.Name);
+    }
+}

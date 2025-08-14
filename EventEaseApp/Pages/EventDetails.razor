@@ -1,0 +1,68 @@
+@page "/eventdetails/{eventName}"
+@using System
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using EventEaseApp.Services
+@inject UserSessionService UserSession
+
+<h2 class="page-title">Event Details</h2>
+
+@if (Event == null)
+{
+    <div class="event-error alert alert-warning">
+        <p>Event not found. <a class="btn btn-link" href="/events">Return to event list</a></p>
+    </div>
+}
+else
+{
+    <div class="event-details card shadow-sm">
+        <div class="card-body">
+            <h3 class="card-title">@Event.Name</h3>
+            <p class="card-text"><strong>Date:</strong> @Event.Date.ToShortDateString()</p>
+            <p class="card-text"><strong>Location:</strong> @Event.Location</p>
+            <a class="btn btn-success" href="/register?event=@Event.Name">Register</a>
+            <div class="mt-4">
+                <h5>Attendees:</h5>
+                @if (UserSession.GetAttendees(Event.Name).Count == 0)
+                {
+                    <span class="text-muted">No attendees yet.</span>
+                }
+                else
+                {
+                    <ul class="list-group">
+                        @foreach (var attendee in UserSession.GetAttendees(Event.Name))
+                        {
+                            <li class="list-group-item">@attendee.Name</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public required string eventName { get; set; }
+
+    public EventModel? Event { get; set; }
+
+    public class EventModel
+    {
+        public required string Name { get; set; }
+        public DateTime Date { get; set; }
+        public required string Location { get; set; }
+    }
+
+    public List<EventModel> EventList { get; set; } = new List<EventModel>
+    {
+        new EventModel { Name = "Tech Conference", Date = new DateTime(2025, 8, 15), Location = "New York" },
+        new EventModel { Name = "Art Expo", Date = new DateTime(2025, 9, 5), Location = "Paris" },
+        new EventModel { Name = "Music Festival", Date = new DateTime(2025, 10, 20), Location = "London" }
+    };
+
+    protected override void OnParametersSet()
+    {
+        Event = EventList.FirstOrDefault(e => e.Name == eventName);
+    }
+}
